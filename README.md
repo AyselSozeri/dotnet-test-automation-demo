@@ -1,5 +1,7 @@
 # dotnet-test-automation-demo
 
+[![Tests](https://github.com/AyselSozeri/dotnet-test-automation-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/AyselSozeri/dotnet-test-automation-demo/actions/workflows/tests.yml)
+
 End-to-end test automation portfolio project written in **C# / .NET 10**. It tests the public demo shop [Sauce Demo](https://www.saucedemo.com) through the browser with **Selenium** and **Playwright**, and tests the public REST API [JSONPlaceholder](https://jsonplaceholder.typicode.com) with **HttpClient**.
 
 The goal of the project is to show the same scenarios implemented with different tools, and a maintainable framework design around them.
@@ -18,12 +20,13 @@ The goal of the project is to show the same scenarios implemented with different
 - Selenium.WebDriver, Microsoft.Playwright.NUnit
 - HttpClient with System.Text.Json
 - ExtentReports (HTML report), Microsoft.Extensions.Configuration (settings)
+- GitHub Actions (CI)
 
 ## Framework design
 
 - **Page Object Model** (`Pages/`): locators and page actions live in page classes, tests only describe the scenario.
 - **Explicit waits** in `BasePage`: no `Thread.Sleep`, stable against slow pages and stale elements.
-- **Configuration** (`Config/appsettings.json`): base URLs, browser, headless mode and timeout are changed without touching code.
+- **Configuration** (`Config/appsettings.json`): base URLs, browser, headless mode and timeout are changed without touching code. Any value can be overridden with an environment variable prefixed with `TEST_` (for example `TEST_Headless=true`).
 - **Failure evidence**: Selenium tests save a screenshot and write the error into the HTML report; Playwright tests save a trace (`.zip`) that can be opened in the Trace Viewer.
 - **Parallel execution**: test classes run in parallel (NUnit `ParallelScope.Fixtures`, 4 workers). Every test owns its browser/page/client, so tests are isolated.
 
@@ -31,6 +34,7 @@ The goal of the project is to show the same scenarios implemented with different
 
 ```
 DotnetTestAutomationDemo.slnx
+.github/workflows/tests.yml   CI pipeline
 DotnetTestAutomationDemo.Tests/
 ├── ApiTests/          API tests (HttpClient)
 ├── Config/            appsettings.json
@@ -69,9 +73,10 @@ dotnet test --filter "FullyQualifiedName~PlaywrightTests"      # only Playwright
 dotnet test --filter "FullyQualifiedName~LoginTests"           # only Selenium login tests
 
 $env:HEADED="1"; dotnet test --filter "FullyQualifiedName~PlaywrightTests"   # watch Playwright run (PowerShell)
+$env:TEST_Headless="true"; dotnet test                                       # Selenium without a browser window (PowerShell)
 ```
 
-Set `"Headless": true` in `DotnetTestAutomationDemo.Tests/Config/appsettings.json` to run the Selenium tests without a browser window.
+You can also set `"Headless": true` in `DotnetTestAutomationDemo.Tests/Config/appsettings.json`.
 
 ## Reports and artifacts
 
@@ -84,6 +89,12 @@ After a run, files are written next to the test binaries (`DotnetTestAutomationD
 ```powershell
 powershell -ExecutionPolicy Bypass -File DotnetTestAutomationDemo.Tests/bin/Debug/net10.0/playwright.ps1 show-trace <path-to-trace>.zip
 ```
+
+## Continuous integration
+
+The workflow in `.github/workflows/tests.yml` runs on every push and pull request to `main`. It restores and builds the solution on Ubuntu, installs the Playwright browser, and runs all 20 tests with Chrome in headless mode (`TEST_Headless=true`).
+
+The report, screenshots and traces are uploaded as the `test-results` artifact of each run, so a failed test can be inspected without reproducing it locally.
 
 ## Notes
 
