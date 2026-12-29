@@ -32,3 +32,14 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build
+
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            DotnetTestAutomationDemo.Tests/bin/Debug/net10.0/Reports
+            DotnetTestAutomationDemo.Tests/bin/Debug/net10.0/Screenshots
+            DotnetTestAutomationDemo.Tests/bin/Debug/net10.0/Traces
+          if-no-files-found: ignore
